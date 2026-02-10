@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: diecast-inventory
+    env: docker
+    plan: free
+    autoDeploy: true
+    healthCheckPath: /
+    envVars:
+      - key: PYTHONUNBUFFERED
+        value: "1"
+      # Optional: eBay App ID for price lookup
+      # - key: EBAY_CLIENT_ID
+      #   sync: false

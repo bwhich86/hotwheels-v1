@@ -1,0 +1,786 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Die-cast Inventory</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.2/css/bulma.min.css">
+  <style>
+:root{
+  --bg:#0B1220;
+  --panel:#0F1A2E;
+  --panel2:#121F37;
+  --text:#E5E7EB;
+  --muted:#94A3B8;
+  --border:rgba(148,163,184,.18);
+  --gold:#F6C34A;
+  --gold2:#F7D977;
+  --danger:#EF4444;
+  --shadow: 0 10px 30px rgba(0,0,0,.35);
+  --radius:14px;
+}
+body{
+  background: radial-gradient(1200px 700px at 10% 10%, rgba(246,195,74,.10), transparent 45%),
+              radial-gradient(900px 600px at 90% 20%, rgba(45,212,191,.10), transparent 55%),
+              var(--bg);
+  color: var(--text);
+}
+a{ color: var(--gold); }
+.header{
+  display:flex; align-items:center; justify-content:center;
+  padding:14px 16px; margin-bottom:14px;
+  background: rgba(15,26,46,.75);
+  border:1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(8px);
+}
+.brand{ display:flex; align-items:center; gap:14px; }
+.brand img{ height:74px; width:auto; display:block; }
+.iconBtn{
+  appearance:none;
+  border:1px solid var(--border);
+  background: rgba(18,31,55,.45);
+  color: var(--text);
+  border-radius: 10px;
+  padding: 6px 8px;
+  cursor:pointer;
+  line-height:1;
+}
+.iconBtn:hover{ border-color: rgba(246,195,74,.55); }
+.selectable{
+  border:1px solid var(--border);
+  border-radius: 12px;
+  padding:10px;
+  cursor:pointer;
+}
+.selectable:hover{ border-color: rgba(246,195,74,.55); }
+.selectable.selected{ border-color: rgba(45,212,191,.75); box-shadow: 0 0 0 1px rgba(45,212,191,.25) inset; }
+.card, .panel, .sidebar, .modalContent{
+  background: rgba(15,26,46,.75) !important;
+  border:1px solid var(--border) !important;
+  border-radius: var(--radius) !important;
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(8px);
+}
+input, select, textarea{
+  background: rgba(18,31,55,.85) !important;
+  border:1px solid var(--border) !important;
+  color: var(--text) !important;
+  border-radius: 12px !important;
+}
+input::placeholder, textarea::placeholder{ color: rgba(148,163,184,.75); }
+.btn{
+  appearance:none;
+  border:1px solid rgba(246,195,74,.35);
+  background: linear-gradient(180deg, rgba(246,195,74,.22), rgba(246,195,74,.10));
+  color: var(--text);
+  padding:10px 12px;
+  border-radius: 12px;
+  font-weight:800;
+  letter-spacing:.25px;
+  cursor:pointer;
+  transition: transform .08s ease, box-shadow .12s ease, background .12s ease, border-color .12s ease;
+  box-shadow: 0 8px 18px rgba(0,0,0,.25);
+}
+.btn:hover{
+  transform: translateY(-1px);
+  border-color: rgba(246,195,74,.65);
+  background: linear-gradient(180deg, rgba(246,195,74,.28), rgba(246,195,74,.12));
+}
+.btn:active{ transform: translateY(0px) scale(.99); }
+.btn.primary{
+  border-color: rgba(246,195,74,.85);
+  background: linear-gradient(180deg, rgba(246,195,74,.85), rgba(246,195,74,.55));
+  color:#0B1220;
+}
+.btn.primary:hover{
+  background: linear-gradient(180deg, rgba(247,217,119,.92), rgba(246,183,60,.65));
+}
+.btn.ghost{ border-color: var(--border); background: rgba(18,31,55,.45); }
+.btn.danger{
+  border-color: rgba(239,68,68,.65);
+  background: linear-gradient(180deg, rgba(239,68,68,.25), rgba(239,68,68,.10));
+}
+.btn.danger:hover{ border-color: rgba(239,68,68,.95); }
+.smallNote{ color: var(--muted); font-size:12px; }
+
+
+
+    .thumb { width: 90px; height: 90px; object-fit: cover; border-radius: 10px; cursor: zoom-in; border: 1px solid rgba(148,163,184,.18); }
+    .thumb:hover{ border-color: rgba(246,195,74,.55); }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+    .small { font-size: 0.9rem; }
+    pre { white-space: pre-wrap; }
+  
+/* --- WhichWheels logo --- */
+#brandLogoWrap{display:flex;justify-content:center;align-items:center;padding:18px 12px 10px;background:#ffffff;border-bottom:1px solid rgba(16,24,40,0.08);}
+#brandLogo{width:min(760px, 92vw);} 
+#brandLogo img{display:block;width:100%;height:auto;}
+/* ----------------------- */
+</style>
+</head>
+<body class="section">
+
+<div id="brandLogoWrap">
+  <div id="brandLogo" aria-label="WhichWheels">
+    <img src="/static/logo_user_base.png" alt="WhichWheels logo"/>
+</div>
+</div>
+
+  <div class="container">
+
+<div class="header">
+  <div class="brand">
+    </div>
+</div>
+
+
+    <div class="box">
+      <div class="columns is-vcentered">
+        <div class="column is-6">
+          <label class="label">Upload photos</label>
+          <label class="checkbox smallNote"><input type="checkbox" id="pairFrontBack"> Pair 2 photos as <b>front/back</b> (creates one item)</label>
+          <input id="file" class="input" type="file" accept="image/*" multiple />
+          <p class="help">Duplicates auto-increment qty (pHash). If pairing is on and you select exactly 2 photos, the first becomes front and the second becomes back.</p>
+        </div>
+        <div class="column is-6">
+          <label class="label">Search</label>
+          <input id="search" class="input" placeholder="Search brand/make/model/series/notes..." />
+        </div>
+      </div>
+
+      <div class="columns">
+        <div class="column">
+          <label class="label">Brand</label>
+          <input id="filterBrand" class="input" placeholder="e.g., hot_wheels, m2, greenlight, jada" />
+        </div>
+        <div class="column">
+          <label class="label">Package type</label>
+          <input id="filterPkg" class="input" placeholder="single_blister, multi_pack, rlc, boxed..." />
+        </div>
+        <div class="column">
+          <label class="label">Series</label>
+          <input id="filterSeries" class="input" placeholder="e.g., HW J-Imports" />
+        </div>
+        <div class="column is-narrow">
+          <label class="label">&nbsp;</label>
+          <button id="refresh" class="button is-link">Refresh</button>
+        </div>
+      </div>
+
+      <div class="columns">
+        <div class="column">
+          <a class="button is-info" href="/api/export">Export Database (.zip)</a>
+          <p class="help">Items + photos + catalog snapshot.</p>
+        </div>
+
+        <div class="column">
+          <label class="label">Import Database (.zip)</label>
+          <div class="field has-addons">
+            <div class="control">
+              <div class="select">
+                <select id="importStrategy">
+                  <option value="skip_duplicates">Skip duplicates</option>
+                  <option value="increment_qty">Increment qty for duplicates</option>
+                  <option value="always_create">Always create new items</option>
+                </select>
+              </div>
+            </div>
+            <div class="control is-expanded">
+              <input id="importFile" class="input" type="file" accept=".zip" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <hr/>
+
+      <div class="columns">
+        <div class="column">
+          <label class="label">Catalog import (CSV)</label>
+          <input id="catalogFile" class="input" type="file" accept=".csv" />
+          <p class="help">Upload your catalog CSV to enable matching.</p>
+        </div>
+        <div class="column">
+          <label class="label">Catalog search</label>
+          <div class="field has-addons">
+            <div class="control is-expanded">
+              <input id="catalogSearch" class="input" placeholder="Search catalog..." />
+            </div>
+            <div class="control">
+              <button id="catalogSearchBtn" class="button">Search</button>
+            </div>
+          </div>
+          <div id="catalogResults" class="small"></div>
+        </div>
+      </div>
+
+      <article class="message is-info">
+        <div class="message-body">
+          <strong>Valuation:</strong>
+          <span id="valText" class="mono">—</span>
+        </div>
+      </article>
+    </div>
+
+    <div id="items"></div>
+  </div>
+
+<div class="modal" id="matchModal">
+  <div class="modal-background"></div>
+  <div class="modal-card" style="width: min(980px, 96vw);">
+    <header class="modal-card-head">
+      <p class="modal-card-title">OCR + Match Suggestions
+
+<button class="btn ghost" id="applyAutofillBtn" style="margin:10px 0; display:none;">Apply Autofill to Form</button></p>
+      <button class="delete" aria-label="close" id="closeModal"></button>
+    </header>
+    <section class="modal-card-body">
+      <div class="columns">
+        <div class="column">
+          <p class="label">Analysis</p>
+          <div id="analysisBox" class="content small"></div>
+        </div>
+        <div class="column">
+          <p class="label">eBay matches (click one)</p>
+          <div id="ebayMatchesBox" class="content small"></div>
+        </div>
+        <div class="column">
+          <p class="label">Catalog matches</p>
+          <div id="matchesBox" class="content small"></div>
+        </div>
+      </div>
+    </section>
+    <footer class="modal-card-foot">
+      <button class="button" id="closeModal2">Close</button>
+    </footer>
+  </div>
+</div>
+
+<!-- Image popout modal -->
+<div class="modal" id="imgModal">
+  <div class="modal-background" id="imgModalBg"></div>
+  <div class="modal-content" style="width:min(1100px, 96vw);">
+    <div class="box modalContent" style="padding:12px;">
+      <figure class="image">
+        <img id="imgModalImg" src="" alt="Item photo" style="width:100%; height:auto; border-radius: 12px;">
+      </figure>
+      <p class="smallNote" style="margin-top:10px;">Tip: right-click → open image in new tab for full resolution.</p>
+    </div>
+  </div>
+  <button class="modal-close is-large" aria-label="close" id="imgModalClose"></button>
+</div>
+
+<script>
+async function api(path, opts) {
+  const res = await fetch(path, opts);
+  const text = await res.text();
+  let data;
+  try { data = JSON.parse(text); } catch { data = text; }
+  if (!res.ok) {
+    const msg = (data && data.detail) ? data.detail : ("HTTP " + res.status);
+    throw new Error(msg);
+  }
+  return data;
+}
+
+// --- Image popout (click thumbnails) ---
+function openImgModal(src) {
+  const m = document.querySelector('#imgModal');
+  const im = document.querySelector('#imgModalImg');
+  if (!m || !im) return;
+  im.src = src;
+  m.classList.add('is-active');
+}
+
+function closeImgModal() {
+  const m = document.querySelector('#imgModal');
+  const im = document.querySelector('#imgModalImg');
+  if (!m) return;
+  m.classList.remove('is-active');
+  if (im) im.src = '';
+}
+
+function wireThumbClicks() {
+  document.querySelectorAll('img.thumb').forEach(el => {
+    if (el.dataset.wired) return;
+    el.dataset.wired = '1';
+    el.addEventListener('click', () => openImgModal(el.src));
+  });
+}
+
+function itemCard(it) {
+  const img = it.image_url_front || (it.photos?.[0]?.path ? it.photos[0].path : "");
+  const imgBack = it.image_url_back || "";
+  const unit = (it.unit_value != null) ? Number(it.unit_value) : (it.avg_sold_price != null ? Number(it.avg_sold_price) : null);
+  const unitText = (unit != null) ? `${unit.toFixed(2)} ${it.currency || ""}` : "—";
+  const totalText = (unit != null) ? `${(unit * Number(it.qty || 0)).toFixed(2)} ${it.currency || ""}` : "—";
+  const avgText = (it.avg_sold_price != null) ? `${Number(it.avg_sold_price).toFixed(2)} ${it.currency || ""}` : "—";
+  const derivedTitle = [it.year || "", it.make || "", it.model_name || ""].join(" ").replace(/\s+/g, " ").trim() || `Item #${it.id}`;
+  const title = (it.display_name && String(it.display_name).trim()) ? String(it.display_name).trim() : derivedTitle;
+
+  return `
+  <div class="box">
+    <div class="columns is-vcentered">
+      <div class="column is-narrow">
+        ${img ? `<div><img class="thumb" src="${img}">${imgBack ? `<img class="thumb" style="margin-top:6px" src="${imgBack}">` : ``}</div>` : `<div class="thumb has-background-grey-lighter"></div>`}
+      </div>
+      <div class="column">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <p class="title is-5" style="margin:0;">${title}</p>
+          <button class="iconBtn" title="Edit list name" data-action="editname" data-id="${it.id}">✎</button>
+        </div>
+        <p class="subtitle is-6">
+          <span class="tag">Brand: ${it.brand || "—"}</span>
+          <span class="tag">Pkg: ${it.package_type || "—"}</span>
+          <span class="tag">Series: ${it.series || "—"}</span>
+          <span class="tag">Color: ${it.color || "—"}</span>
+          <span class="tag">Qty: ${it.qty}</span>
+          <span class="tag">Unit: ${unitText}</span>
+          <span class="tag">Total: ${totalText}</span>
+          <span class="tag">Avg sold: ${avgText}</span>
+          <span class="tag">Catalog: ${it.catalog_key ? "linked" : "—"}</span>
+        </p>
+
+        <div class="columns">
+          <div class="column">
+            <label class="label is-small">Brand</label>
+            <input class="input is-small" value="${it.brand || ""}" data-k="brand" data-id="${it.id}">
+          </div>
+          <div class="column">
+            <label class="label is-small">Package type</label>
+            <input class="input is-small" value="${it.package_type || ""}" data-k="package_type" data-id="${it.id}">
+          </div>
+          <div class="column">
+            <label class="label is-small">Make</label>
+            <input class="input is-small" value="${it.make || ""}" data-k="make" data-id="${it.id}">
+          </div>
+          <div class="column">
+            <label class="label is-small">Year</label>
+            <input class="input is-small" value="${it.year || ""}" data-k="year" data-id="${it.id}">
+          </div>
+          <div class="column">
+            <label class="label is-small">Model / Name</label>
+            <input class="input is-small" value="${it.model_name || ""}" data-k="model_name" data-id="${it.id}">
+          </div>
+        </div>
+
+        <div class="columns">
+          <div class="column">
+            <label class="label is-small">Series</label>
+            <input class="input is-small" value="${it.series || ""}" data-k="series" data-id="${it.id}">
+          </div>
+          <div class="column">
+            <label class="label is-small">Color</label>
+            <input class="input is-small" value="${it.color || ""}" data-k="color" data-id="${it.id}">
+          </div>
+          <div class="column is-narrow">
+            <label class="label is-small">Qty</label>
+            <input class="input is-small" style="width:90px" value="${it.qty}" data-k="qty" data-id="${it.id}">
+          </div>
+          <div class="column is-narrow">
+            <label class="label is-small">Unit value</label>
+            <input class="input is-small" style="width:120px" value="${it.unit_value ?? ''}" placeholder="e.g. 4.99" data-k="unit_value" data-id="${it.id}">
+          </div>
+          <div class="column is-narrow">
+            <label class="label is-small">&nbsp;</label>
+            <button class="button is-small is-primary" data-action="save" data-id="${it.id}">Save</button>
+          </div>
+          <div class="column is-narrow">
+            <label class="label is-small">&nbsp;</label>
+            <button class="button is-small is-warning" data-action="price" data-id="${it.id}">Refresh Price</button>
+          </div>
+          <div class="column is-narrow">
+            <label class="label is-small">&nbsp;</label>
+            <button class="button is-small is-info" data-action="match" data-id="${it.id}">Suggest Matches</button>
+          </div>
+          <div class="column is-narrow">
+            <label class="label is-small">&nbsp;</label>
+            <button class="button is-small is-danger" data-action="delete" data-id="${it.id}">Delete</button>
+          </div>
+        </div>
+
+        <label class="label is-small">Notes</label>
+        <textarea class="textarea is-small" rows="2" data-k="notes" data-id="${it.id}">${it.notes || ""}</textarea>
+      </div>
+    </div>
+  </div>`;
+}
+
+async function load() {
+  const q = document.querySelector("#search").value.trim();
+  const brand = document.querySelector("#filterBrand").value.trim();
+  const pkg = document.querySelector("#filterPkg").value.trim();
+  const series = document.querySelector("#filterSeries").value.trim();
+
+  const params = new URLSearchParams();
+  if (q) params.set("q", q);
+  if (brand) params.set("brand", brand);
+  if (pkg) params.set("package_type", pkg);
+  if (series) params.set("series", series);
+
+  const items = await api("/api/items?" + params.toString());
+  document.querySelector("#items").innerHTML = items.map(itemCard).join("");
+  wireThumbClicks();
+
+  const val = await api("/api/valuation");
+  document.querySelector("#valText").textContent =
+    `${val.total_value} ${val.currency || ""} (items: ${val.total_items}, total qty: ${val.total_qty})`;
+}
+
+async function uploadFiles(files) {
+  const pair = document.querySelector("#pairFrontBack")?.checked;
+  const list = Array.from(files || []);
+  try {
+    if (pair && list.length === 2) {
+      // Front creates item
+      const fd1 = new FormData();
+      fd1.append("file", list[0]);
+      const out1 = await api("/api/upload?role=front", { method: "POST", body: fd1 });
+      const newId = out1.created_item_id;
+
+      // Back attaches to same item
+      const fd2 = new FormData();
+      fd2.append("file", list[1]);
+      await api(`/api/upload?role=back&item_id=${encodeURIComponent(newId)}`, { method: "POST", body: fd2 });
+    } else {
+      // Bulk upload as individual fronts
+      for (const f of list) {
+        const fd = new FormData();
+        fd.append("file", f);
+        await api("/api/upload?role=front", { method: "POST", body: fd });
+      }
+    }
+  } catch (e) {
+    alert("Upload failed: " + e.message);
+  }
+  await load();
+}
+
+function collectEdits(itemId) {
+  const fields = document.querySelectorAll(`[data-id="${itemId}"][data-k]`);
+  const payload = {};
+  for (const el of fields) {
+    const k = el.getAttribute("data-k");
+    let v = el.value;
+    if (k === "year" || k === "qty") {
+      v = v.trim() === "" ? null : Number(v);
+      if (Number.isNaN(v)) v = null;
+    }
+    if (k === "unit_value" || k === "avg_sold_price") {
+      v = v.trim() === "" ? null : Number(v);
+      if (Number.isNaN(v)) v = null;
+    }
+    payload[k] = v;
+  }
+  return payload;
+}
+
+function openModal() {
+  document.querySelector("#matchModal").classList.add("is-active");
+}
+function closeModal() {
+  document.querySelector("#matchModal").classList.remove("is-active");
+}
+
+document.querySelector("#closeModal").addEventListener("click", closeModal);
+document.querySelector("#closeModal2").addEventListener("click", closeModal);
+document.querySelector("#matchModal .modal-background").addEventListener("click", closeModal);
+
+// Image modal close controls
+document.querySelector('#imgModalBg')?.addEventListener('click', closeImgModal);
+document.querySelector('#imgModalClose')?.addEventListener('click', closeImgModal);
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeImgModal();
+});
+
+document.querySelector("#file").addEventListener("change", (e) => {
+  const files = e.target.files;
+  if (files && files.length) uploadFiles(files);
+  e.target.value = "";
+});
+
+document.querySelector("#refresh").addEventListener("click", load);
+document.querySelector("#search").addEventListener("input", () => { clearTimeout(window._t); window._t=setTimeout(load, 300); });
+
+document.querySelector("#importFile").addEventListener("change", async (e) => {
+  const f = e.target.files?.[0];
+  if (!f) return;
+  const strategy = document.querySelector("#importStrategy").value;
+  const fd = new FormData();
+  fd.append("file", f);
+  try {
+    const res = await api(`/api/import?strategy=${encodeURIComponent(strategy)}`, { method: "POST", body: fd });
+    alert(`Import complete:
+Created items: ${res.created_items}
+Merged items: ${res.merged_items}
+Skipped items: ${res.skipped_items}
+Imported catalog: ${res.imported_catalog}
+Imported photos: ${res.imported_photos}
+Skipped photos: ${res.skipped_photos}`);
+    await load();
+  } catch (err) {
+    alert("Import failed: " + err.message);
+  }
+  e.target.value = "";
+});
+
+document.querySelector("#catalogFile").addEventListener("change", async (e) => {
+  const f = e.target.files?.[0];
+  if (!f) return;
+  const fd = new FormData();
+  fd.append("file", f);
+  try {
+    const res = await api("/api/catalog/import", { method: "POST", body: fd });
+    alert(`Catalog imported. Inserted: ${res.inserted}`);
+  } catch (err) {
+    alert("Catalog import failed: " + err.message);
+  }
+  e.target.value = "";
+});
+
+async function doCatalogSearch() {
+  const q = document.querySelector("#catalogSearch").value.trim();
+  if (!q) { document.querySelector("#catalogResults").innerHTML = ""; return; }
+  const results = await api("/api/catalog/search?q=" + encodeURIComponent(q));
+  document.querySelector("#catalogResults").innerHTML = results.slice(0, 8).map(r => {
+    const title = (r.vehicle_name || r.product_name || "—");
+    const meta = [r.brand || "", r.line || "", r.series || "", r.item_no || ""].filter(Boolean).join(" | ");
+    return `<div class="box p-2 mb-2">
+      <div><strong>${title}</strong></div>
+      <div class="small">${meta}</div>
+    </div>`;
+  }).join("");
+}
+document.querySelector("#catalogSearchBtn").addEventListener("click", doCatalogSearch);
+
+document.body.addEventListener("click", async (e) => {
+  const btn = e.target.closest("[data-action]");
+  if (!btn) return;
+
+  const action = btn.getAttribute("data-action");
+  const id = Number(btn.getAttribute("data-id"));
+
+  if (action === "save") {
+    const payload = collectEdits(id);
+    try {
+      await api(`/api/items/${id}`, { method: "PATCH", headers: {"Content-Type":"application/json"}, body: JSON.stringify(payload) });
+      await load();
+    } catch (err) {
+      alert("Save failed: " + err.message);
+    }
+  }
+
+  if (action === "editname") {
+    const current = (document.querySelector(`[data-id="${id}"][data-k="display_name"]`)?.value) || "";
+    const next = prompt("List name (leave blank to use derived title):", current);
+    if (next === null) return;
+    try {
+      await api(`/api/items/${id}`, { method: "PATCH", headers: {"Content-Type":"application/json"}, body: JSON.stringify({ display_name: (next.trim() || null) }) });
+      await load();
+    } catch (err) {
+      alert("Update failed: " + err.message);
+    }
+  }
+
+  if (action === "price") {
+    try {
+      await api(`/api/items/${id}/price/refresh`, { method: "POST" });
+      await load();
+    } catch (err) {
+      alert("Price refresh failed: " + err.message + "\n\nTip: set EBAY_CLIENT_ID / EBAY_CLIENT_SECRET env vars in Render.");
+    }
+  }
+
+  if (action === "match") {
+    try {
+      const out = await api(`/api/items/${id}/suggest_matches`, { method: "POST" });
+      // Stash last result so the "Apply Autofill" button can use it.
+      window._lastMatch = out;
+      window._lastMatchItemId = id;
+
+      const a = out.analysis;
+      const eb = out.ebay || null;
+      const ebEnabled = !!(eb && eb.enabled);
+      const ebErr = eb && eb.error ? eb.error : null;
+      const ebQuery = eb && eb.query ? eb.query : "";
+
+      document.querySelector("#analysisBox").innerHTML = `
+        <div><strong>OCR:</strong> ${a.ocr_enabled ? "enabled" : "disabled"}</div>
+        <div><strong>Barcode:</strong> ${a.barcode_enabled ? "enabled" : "disabled"}</div>
+        <div><strong>Detected brand:</strong> ${a.detected_brand || "—"}</div>
+        <div><strong>Detected package:</strong> ${a.detected_package_type || "—"}</div>
+        <div class="mt-2"><strong>Barcodes:</strong> ${(a.barcodes || []).join(", ") || "—"}</div>
+        <div class="mt-2"><strong>eBay:</strong> ${ebEnabled ? `enabled (avg: ${eb.avg_sold_price ?? '—'} ${eb.currency || ''}, samples: ${eb.sample_count ?? 0})` : 'disabled'}</div>
+        ${ebQuery ? `<div class='mt-2'><strong>eBay query:</strong> <span class='mono'>${ebQuery}</span></div>` : ''}
+        ${ebErr ? `<div class='mt-2 has-text-danger'><strong>eBay error:</strong> ${ebErr}</div>` : ''}
+        ${ebEnabled && eb.top_titles && eb.top_titles.length ? `<div class='mt-2'><strong>Top eBay titles:</strong><pre class='small'>${eb.top_titles.slice(0,10).join('\n')}</pre></div>` : ''}
+
+        <div class="mt-2"><strong>Extracted text:</strong></div>
+        <pre class="small">${(a.extracted_text || []).slice(0, 60).join("\n")}</pre>
+      `;
+
+      document.querySelector("#matchesBox").innerHTML = (out.matches || []).map(m => {
+        const title = (m.vehicle_name || m.product_name || "—");
+        const meta = [m.brand || "", m.package_type || "", m.line || "", m.series || "", m.item_no || "", m.assortment_no || "", (m.year||"")].filter(Boolean).join(" | ");
+        return `<div class="box p-2 mb-2">
+          <div><strong>${title}</strong></div>
+          <div class="small">${meta}</div>
+          <button class="button is-small is-success mt-2" data-action="confirm" data-item="${id}" data-key="${m.catalog_key}">Confirm match</button>
+        </div>`;
+      }).join("") || "<div>No matches from catalog.</div>";
+
+      const ebm = out.ebay_matches || [];
+      document.querySelector("#ebayMatchesBox").innerHTML = ebm.length ? ebm.slice(0, 20).map((m, idx) => {
+        const p = (m.price != null) ? `${Number(m.price).toFixed(2)} ${m.currency || ''}` : '—';
+        return `<div class="selectable mb-2" data-action="pick_ebay" data-item="${id}" data-idx="${idx}">
+          <div style="display:flex; justify-content:space-between; gap:10px;">
+            <div><strong>${m.title}</strong><div class="small">${p}</div></div>
+            <button class="button is-small is-link" data-action="use_ebay" data-item="${id}" data-idx="${idx}">Use</button>
+          </div>
+          ${m.url ? `<div class="small"><a href="${m.url}" target="_blank" rel="noopener">Open listing</a></div>` : ''}
+        </div>`;
+      }).join('') : '<div>No eBay matches returned.</div>';
+
+      // reset selection
+      window._selectedEbayIdx = null;
+
+      // Toggle autofill button
+      const btn = document.querySelector('#applyAutofillBtn');
+      if (btn) {
+        btn.style.display = (out.ebay_autofill && out.ebay_autofill.enabled) ? 'inline-block' : 'none';
+      }
+
+      openModal();
+    } catch (err) {
+      alert("Match failed: " + err.message + "\n\nTip: install tesseract + zbar for OCR/barcodes.");
+    }
+  }
+
+  if (action === "pick_ebay") {
+    const itemId = Number(btn.getAttribute("data-item"));
+    const idx = Number(btn.getAttribute("data-idx"));
+    window._selectedEbayIdx = idx;
+    // UI highlight
+    document.querySelectorAll('#ebayMatchesBox .selectable').forEach(el => el.classList.remove('selected'));
+    btn.classList.add('selected');
+  }
+
+  if (action === "use_ebay") {
+    const itemId = Number(btn.getAttribute("data-item"));
+    const idx = Number(btn.getAttribute("data-idx"));
+    const out = window._lastMatch;
+    const listing = (out && out.ebay_matches && out.ebay_matches[idx]) ? out.ebay_matches[idx] : null;
+    if (!listing) { alert('No listing data'); return; }
+    try {
+      await api(`/api/items/${itemId}`, { method: "PATCH", headers: {"Content-Type":"application/json"}, body: JSON.stringify({
+        ebay_title: listing.title,
+        ebay_url: listing.url,
+        ebay_item_id: listing.item_id,
+        ...(listing.price != null ? { unit_value: Number(listing.price) } : {}),
+        ...(listing.currency ? { currency: listing.currency } : {})
+      }) });
+      closeModal();
+      await load();
+    } catch (err) {
+      alert('Failed to apply eBay match: ' + err.message);
+    }
+  }
+
+  if (action === "delete") {
+    if (!confirm("Delete this item? This cannot be undone.")) return;
+    try {
+      await api(`/api/items/${id}`, { method: "DELETE" });
+      await load();
+    } catch (err) {
+      alert("Delete failed: " + err.message);
+    }
+  }
+
+  if (action === "confirm") {
+    const itemId = Number(btn.getAttribute("data-item"));
+    const key = btn.getAttribute("data-key");
+    try {
+      await api(`/api/items/${itemId}/confirm_match/${encodeURIComponent(key)}`, { method: "POST" });
+      closeModal();
+      await load();
+    } catch (err) {
+      alert("Confirm failed: " + err.message);
+    }
+  }
+});
+
+load();
+
+
+function normalizeBrand(b){
+  if(!b) return null;
+  const s = String(b).trim().toLowerCase();
+  if (s.includes('hot wheels') || s === 'hotwheels') return 'hot_wheels';
+  if (s.includes('matchbox')) return 'matchbox';
+  if (s.includes('greenlight')) return 'greenlight';
+  if (s.includes('m2')) return 'm2';
+  if (s.includes('jada')) return 'jada';
+  return s.replace(/\s+/g,'_').replace(/[^a-z0-9_\-]/g,'');
+}
+function normalizePackageType(p){
+  if(!p) return null;
+  const s = String(p).trim().toLowerCase();
+  if (s === 'single' || s === 'carded') return 'single_blister';
+  if (s === 'blister') return 'single_blister';
+  if (s === 'five_pack' || s === '5_pack' || s === 'multi') return 'multi_pack';
+  if (s === 'boxed') return 'boxed';
+  if (s === 'rlc') return 'rlc';
+  return s.replace(/\s+/g,'_').replace(/[^a-z0-9_\-]/g,'');
+}
+function setValueAndNotify(el, val){
+  if(!el || val == null || val === '') return;
+  el.value = String(val);
+  try { el.dispatchEvent(new Event('change', { bubbles:true })); } catch(e){}
+  try { el.dispatchEvent(new Event('input', { bubbles:true })); } catch(e){}
+}
+
+function fieldEl(itemId, key){
+  return document.querySelector(`[data-id="${itemId}"][data-k="${key}"]`);
+}
+
+function applyEbayAutofill(itemId, af) {
+  if (!af || !af.enabled) return false;
+
+  const nb = normalizeBrand(af.suggested_brand);
+  const np = normalizePackageType(af.suggested_package_type);
+
+  setValueAndNotify(fieldEl(itemId, 'brand'), nb || af.suggested_brand);
+  setValueAndNotify(fieldEl(itemId, 'package_type'), np || af.suggested_package_type);
+  setValueAndNotify(fieldEl(itemId, 'year'), af.suggested_year);
+  setValueAndNotify(fieldEl(itemId, 'model_name'), af.suggested_model_name);
+  setValueAndNotify(fieldEl(itemId, 'series'), af.suggested_series);
+  setValueAndNotify(fieldEl(itemId, 'color'), af.suggested_color);
+
+  return true;
+}
+
+// Apply Autofill button (modal)
+document.querySelector('#applyAutofillBtn')?.addEventListener('click', async () => {
+  const out = window._lastMatch;
+  const itemId = window._lastMatchItemId;
+  if (!out || !itemId || !out.ebay_autofill || !out.ebay_autofill.enabled) {
+    alert('No eBay autofill suggestion available for this item.');
+    return;
+  }
+  const ok = applyEbayAutofill(itemId, out.ebay_autofill);
+  if (!ok) return;
+  try {
+    const payload = collectEdits(itemId);
+    await api(`/api/items/${itemId}`, { method: 'PATCH', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+    await load();
+    alert(`Autofill applied and saved (${Math.round((out.ebay_autofill.confidence || 0)*100)}% confidence).`);
+  } catch (e) {
+    alert('Autofill applied to the form, but saving failed: ' + e.message);
+  }
+});
+
+</script>
+</body>
+</html>
